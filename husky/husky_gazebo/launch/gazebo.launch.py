@@ -1,3 +1,4 @@
+import os
 from launch import LaunchDescription
 from launch_ros.parameter_descriptions import ParameterValue
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, RegisterEventHandler, SetEnvironmentVariable
@@ -13,8 +14,8 @@ from ament_index_python.packages import get_package_share_directory
 from pathlib import Path
 
 ARGUMENTS = [
-    DeclareLaunchArgument('world_path', default_value='',
-                          description='The world path, by default is empty.world'),
+    DeclareLaunchArgument('world_path', default_value=os.path.join(
+                          get_package_share_directory('husky_gazebo'), 'worlds', 'soil_field.world')),
 ]
 
 
