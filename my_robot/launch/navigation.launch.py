@@ -15,13 +15,6 @@ def generate_launch_description():
     return LaunchDescription([
 
         Node(
-            package='my_robot',
-            executable='fake_scan',
-            name='fake_scan_publisher',
-            output='screen',
-        ),
-
-        Node(
             package='nav2_controller',
             executable='controller_server',
             output='screen',
