@@ -123,7 +123,9 @@ def generate_launch_description():
                         'robot_description',
                         '-x', '-23',
                         '-y', '23',
-                        '-z', '0.5'
+                        '-z', '0.5',
+                        # The heightmap world can take 30+ s to load; the default 30 s wait is too short
+                        '-timeout', '120',
                         ],
                 output='screen',
             )
