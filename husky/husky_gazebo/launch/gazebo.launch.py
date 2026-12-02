@@ -1,7 +1,7 @@
 import os
 from launch import LaunchDescription
 from launch_ros.parameter_descriptions import ParameterValue
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, RegisterEventHandler, SetEnvironmentVariable
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, RegisterEventHandler, SetEnvironmentVariable, TimerAction
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, EnvironmentVariable, FindExecutable, LaunchConfiguration, PathJoinSubstitution
@@ -27,6 +27,14 @@ def generate_launch_description():
                                                 '/usr/share/gazebo-11/models/:',
                                                 str(Path(get_package_share_directory('husky_description')).
                                                     parent.resolve())])
+
+    # Lets the world find soil_field_heightmap.png via its relative file:// URI
+    gz_world_resource_path = SetEnvironmentVariable(name='GAZEBO_RESOURCE_PATH', value=[
+                                                EnvironmentVariable('GAZEBO_RESOURCE_PATH',
+                                                                    default_value='/usr/share/gazebo-11'),
+                                                ':',
+                                                os.path.join(get_package_share_directory('husky_gazebo'),
+                                                             'worlds')])
 
     # Launch args
     world_path = LaunchConfiguration('world_path')
@@ -55,7 +63,7 @@ def generate_launch_description():
             config_husky_velocity_controller,
         ]
     )
-    robot_description = {"robot_description": robot_description_content}
+    robot_description = {"robot_description": ParameterValue(robot_description_content, value_type=str)}
 
     spawn_husky_velocity_controller = Node(
         package='controller_manager',
@@ -102,21 +110,55 @@ def generate_launch_description():
     )
 
     # Spawn robot
-    spawn_robot = Node(
-        package='gazebo_ros',
-        executable='spawn_entity.py',
-        name='spawn_husky',
-        arguments=['-entity',
-                   'husky',
-                   '-topic',
-                   'robot_description'],
-        output='screen',
+    spawn_robot = TimerAction(
+        period=5.0,
+        actions=[
+            Node(
+                package='gazebo_ros',
+                executable='spawn_entity.py',
+                name='spawn_husky',
+                arguments=['-entity',
+                        'husky',
+                        '-topic',
+                        'robot_description',
+                        '-x', '-23',
+                        '-y', '23',
+                        '-z', '0.5'
+                        ],
+                output='screen',
+            )
+        ]
     )
 
-    # Launch husky_control/control.launch.py which is just robot_localization.
-    launch_husky_control = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(PathJoinSubstitution(
-        [FindPackageShare("husky_control"), 'launch', 'control.launch.py'])))
+    # EKF (robot_localization) with sim overrides on top of husky_control's localization.yaml.
+    # Skid-steer slip makes wheel-odometry yaw unreliable, so wheels give only linear velocity
+    # and the simulated IMU's gyro gives yaw rate. The EKF publishes odom -> base_link.
+    node_ekf = Node(
+        package='robot_localization',
+        executable='ekf_node',
+        name='ekf_node',
+        output='screen',
+        parameters=[
+            PathJoinSubstitution([FindPackageShare('husky_control'), 'config', 'localization.yaml']),
+            {
+                'use_sim_time': True,
+                'publish_tf': True,
+                'odom0': 'husky_velocity_controller/odom',
+                'odom0_config': [False, False, False,
+                                 False, False, False,
+                                 True, True, False,
+                                 False, False, False,
+                                 False, False, False],
+                'imu0': 'imu/data_raw',
+                'imu0_config': [False, False, False,
+                                False, False, False,
+                                False, False, False,
+                                True, True, True,
+                                False, False, False],
+                'imu0_differential': False,
+            },
+        ],
+    )
 
     # Launch husky_control/teleop_base.launch.py which is various ways to tele-op
     # the robot but does not include the joystick. Also, has a twist mux.
@@ -126,13 +168,18 @@ def generate_launch_description():
 
     ld = LaunchDescription(ARGUMENTS)
     ld.add_action(gz_resource_path)
+    ld.add_action(gz_world_resource_path)
     ld.add_action(node_robot_state_publisher)
     ld.add_action(spawn_joint_state_broadcaster)
     ld.add_action(diffdrive_controller_spawn_callback)
     ld.add_action(gzserver)
     ld.add_action(gzclient)
     ld.add_action(spawn_robot)
-    ld.add_action(launch_husky_control)
+    ld.add_action(node_ekf)
     ld.add_action(launch_husky_teleop_base)
+
+    print("Nodes in LaunchDescription:")
+    for action in ld.entities:
+        print(action)
 
     return ld

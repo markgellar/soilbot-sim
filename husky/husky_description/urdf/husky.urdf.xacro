@@ -32,7 +32,7 @@
         </plugin>
         <always_on>true</always_on>
         <update_rate>100</update_rate>
-        <visualize>true</visualize>
+        <visualize>false</visualize>
       </sensor>
     </gazebo>
 
@@ -197,13 +197,14 @@
   <joint name="os1_ray_origin_joint" type="fixed">
     <parent link="sensor_box_link"/>
     <child link="os1_ray_origin_link"/>
-    <origin xyz="0 0 0.22605" rpy="0 0 0"/>
+    <!-- Level with base_link (z up, x forward) because a ray sensor sweeps about its own z axis -->
+    <origin xyz="0 0 0.22605" rpy="0 0 -1.5708"/>
   </joint>
 
   <gazebo reference="os1_ray_origin_link">
     <sensor type="gpu_ray" name="os1_sensor">
       <pose>0 0 0 0 0 0</pose>
-      <visualize>true</visualize>
+      <visualize>false</visualize>
       <update_rate>10</update_rate>
       <ray>
         <scan>
@@ -238,7 +239,7 @@
     <plugin name="os1_pc2_publisher" filename="libos1_gazebo_plugin.so">
       <sensor_name>os1_sensor</sensor_name>
       <topic_name>/ouster/points</topic_name>
-      <frame_name>sensor_box_link</frame_name>
+      <frame_name>os1_ray_origin_link</frame_name>
       <min_intensity>0</min_intensity>
     </plugin>
   </gazebo> 

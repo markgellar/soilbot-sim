@@ -88,7 +88,7 @@ private:
   void OnUpdate()
   {
     // --- Sensor discovery (runs until sensor is found) ---
-    if (!ray_sensor_)
+    if (!ray_sensor_ && !gpu_ray_sensor_)
     {
       auto *mgr = gazebo::sensors::SensorManager::Instance();
 
@@ -102,7 +102,7 @@ private:
             auto sensor = mgr->GetSensor(scoped);
             ray_sensor_ = std::dynamic_pointer_cast<gazebo::sensors::RaySensor>(sensor);
 
-            if (!ray_sensor_)
+            if (!ray_sensor_ && !gpu_ray_sensor_)
             {
               // Try GpuRaySensor
               gpu_ray_sensor_ = std::dynamic_pointer_cast<gazebo::sensors::GpuRaySensor>(sensor);
@@ -141,7 +141,7 @@ private:
   // ------------------------------------------------------------------
   void OnScan()
   {
-    if (!ray_sensor_)
+    if (!ray_sensor_ && !gpu_ray_sensor_)
       return;
 
     const int h_samples = ray_sensor_->RangeCount();
@@ -212,7 +212,9 @@ private:
                     int valid_count, RangeFunc get_range)
   {
     auto msg = std::make_unique<sensor_msgs::msg::PointCloud2>();
-    msg->header.stamp = node_->now();
+    auto sim_time = model_->GetWorld()->SimTime();
+    msg->header.stamp.sec = sim_time.sec;
+    msg->header.stamp.nanosec = sim_time.nsec;
     msg->header.frame_id = frame_name_;
     msg->height = 1;
     msg->width = valid_count;
