@@ -1,0 +1,9 @@
+frame_id: map
+# all points are in meters
+waypoints:
+  - {name: "first", x: 0.991, y: -0.638}
+  - {name: "second", x: 1.837, y: -0.213}
+  - {name: "third", x: 0.891, y: -2.860}
+  - {name: "fourth", x: 8.296, y: 4.598}
+  - {name: "fifth", x: 7.898, y: 6.243}
+  - {name: "sixth", x: 12.134, y: 10.049}
