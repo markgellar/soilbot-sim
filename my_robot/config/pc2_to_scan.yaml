@@ -1,0 +1,19 @@
+pointcloud_to_laserscan:
+  ros__parameters:
+    use_sim_time: true
+    target_frame: base_link
+    transform_tolerance: 0.1
+    min_height: 0.1  # ground sits ~-0.13 below base_link; lower values put ground rings in the scan
+    max_height: 2.0
+    angle_min: -3.14159
+    angle_max: 3.14159
+    angle_increment: 0.012271
+    scan_time: 0.1
+    range_min: 0.8
+    # No-return beams are reported as range_max + inf_epsilon = 24 m instead of inf. That is above
+    # slam_toolbox's max_laser_range (20) so it clears free space without marking an obstacle,
+    # and below range_max (25) so it isn't discarded the way inf is.
+    range_max: 25.0
+    use_inf: false
+    inf_epsilon: -1.0
+    queue_size: 10
