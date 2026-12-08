@@ -1,0 +1,17 @@
+patchworkpp:
+  ros__parameters:
+    use_sim_time: true
+    base_frame: os1_ray_origin_link
+    sensor_height: 0.64
+    max_range: 25.0
+    min_range: 0.3
+    num_iter: 3
+    num_lpr: 20
+    num_min_pts: 0
+    th_seeds: 0.3
+    th_dist: 0.2
+    th_seeds_v: 0.25
+    th_dist_v: 0.9
+    uprightness_thr: 0.707
+    verbose: false
+    
